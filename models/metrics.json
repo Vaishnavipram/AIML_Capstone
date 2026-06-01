@@ -1,0 +1,20 @@
+{
+  "models": {
+    "Random Forest": {
+      "mae": 4.68,
+      "rmse": 6.34,
+      "r2": 0.9261
+    },
+    "Gradient Boosting": {
+      "mae": 4.59,
+      "rmse": 6.16,
+      "r2": 0.9302
+    },
+    "Ridge Regression": {
+      "mae": 4.78,
+      "rmse": 6.42,
+      "r2": 0.9242
+    }
+  },
+  "best": "Gradient Boosting"
+}

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>InvenSight — Demand Forecasting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<!-- ── SIDEBAR ─────────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">⬡</span>
+    <span class="logo-text">InvenSight</span>
+  </div>
+  <nav>
+    <a class="nav-item active" data-page="dashboard" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">◈</span> Dashboard
+    </a>
+    <a class="nav-item" data-page="forecast" onclick="showPage('forecast',this)">
+      <span class="nav-icon">◉</span> Forecast
+    </a>
+    <a class="nav-item" data-page="models" onclick="showPage('models',this)">
+      <span class="nav-icon">◎</span> Models
+    </a>
+    <a class="nav-item" data-page="sentiment" onclick="showPage('sentiment',this)">
+      <span class="nav-icon">◑</span> Market Pulse
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="badge">ML Powered</div>
+    <div class="badge">GPT-2 · NLTK · Sklearn</div>
+  </div>
+</aside>
+
+<!-- ── MAIN ────────────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div>
+      <h1 class="page-title" id="page-title">Dashboard</h1>
+      <p class="page-sub">Real-time demand intelligence &amp; ML forecasting</p>
+    </div>
+    <div class="topbar-right">
+      <div class="pulse-dot"></div>
+      <span class="status-text">Model Active</span>
+    </div>
+  </header>
+
+  <!-- ═══════════ PAGE: DASHBOARD ═══════════ -->
+  <section id="page-dashboard" class="page active">
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi-card" style="--accent:#4F46E5">
+        <div class="kpi-label">Total Units Sold</div>
+        <div class="kpi-value" id="kpi-total">—</div>
+        <div class="kpi-sub">Across all products</div>
+      </div>
+      <div class="kpi-card" style="--accent:#06B6D4">
+        <div class="kpi-label">Avg Daily Demand</div>
+        <div class="kpi-value" id="kpi-avg">—</div>
+        <div class="kpi-sub">Units per day</div>
+      </div>
+      <div class="kpi-card" style="--accent:#10B981">
+        <div class="kpi-label">Top Product</div>
+        <div class="kpi-value kpi-sm" id="kpi-top">—</div>
+        <div class="kpi-sub">By volume</div>
+      </div>
+      <div class="kpi-card" style="--accent:#F59E0B">
+        <div class="kpi-label">Best Model</div>
+        <div class="kpi-value kpi-sm" id="kpi-model">—</div>
+        <div class="kpi-sub">Highest R²</div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <div class="chart-card wide">
+        <div class="chart-title">Category Sales Trend</div>
+        <canvas id="catChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Products</div>
+        <div id="product-list" class="product-list"></div>
+      </div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="card full-width">
+      <div class="chart-title">Monthly Demand Heatmap</div>
+      <img id="heatmap-img" src="/static/plots/heatmap.png" class="heatmap-img" alt="Heatmap"/>
+    </div>
+
+  </section>
+
+  <!-- ═══════════ PAGE: FORECAST ═══════════ -->
+  <section id="page-forecast" class="page">
+
+    <div class="forecast-controls card">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Product</label>
+          <select id="fc-product" class="select"></select>
+        </div>
+        <div class="form-group">
+          <label>Forecast Horizon (days)</label>
+          <select id="fc-days" class="select">
+            <option value="7">7 days</option>
+            <option value="14">14 days</option>
+            <option value="30" selected>30 days</option>
+            <option value="60">60 days</option>
+            <option value="90">90 days</option>
+          </select>
+        </div>
+        <div class="form-group grow">
+          <label>Market Conditions (for NLTK sentiment)</label>
+          <input id="fc-market" class="input" type="text"
+                 placeholder="e.g. Strong holiday demand, supply chain stable …"/>
+        </div>
+        <button class="btn-primary" onclick="runForecast()">
+          ▶ Run Forecast
+        </button>
+      </div>
+    </div>
+
+    <div id="forecast-loader" class="loader-box hidden">
+      <div class="spinner"></div>
+      <span>Running ML model …</span>
+    </div>
+
+    <div id="forecast-result" class="hidden">
+      <div class="kpi-grid" id="fc-kpis"></div>
+
+      <div class="charts-row">
+        <div class="chart-card wide">
+          <div class="chart-title">Forecast vs Historical</div>
+          <canvas id="fcLineChart" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">30-Day Forecast Values</div>
+          <canvas id="fcBarChart" height="300"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-title">Sentiment Analysis</div>
+        <div id="sentiment-bars"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════ PAGE: MODELS ═══════════ -->
+  <section id="page-models" class="page">
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">R² Score Comparison</div>
+        <canvas id="r2Chart" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">MAE Comparison</div>
+        <canvas id="maeChart" height="220"></canvas>
+      </div>
+    </div>
+    <div class="card full-width" id="model-table-wrap">
+      <div class="chart-title">Model Metrics Table</div>
+      <table class="data-table" id="model-table">
+        <thead>
+          <tr><th>Model</th><th>R²</th><th>MAE</th><th>RMSE</th><th>Status</th></tr>
+        </thead>
+        <tbody id="model-tbody"></tbody>
+      </table>
+    </div>
+    <div class="card full-width">
+      <div class="chart-title">Model Comparison Chart</div>
+      <img id="model-img" src="/static/plots/models.png" class="heatmap-img" alt="Models"/>
+    </div>
+  </section>
+
+  <!-- ═══════════ PAGE: MARKET PULSE ═══════════ -->
+  <section id="page-sentiment" class="page">
+    <div class="card" style="max-width:700px">
+      <div class="chart-title">NLTK Sentiment Analyzer</div>
+      <p class="muted">Enter any market condition text to analyze its sentiment impact on demand.</p>
+      <textarea id="sent-input" class="textarea" rows="4"
+        placeholder="e.g. Economic uncertainty and rising inflation are dampening consumer spending …"></textarea>
+      <button class="btn-primary mt-1" onclick="runSentiment()">Analyze</button>
+    </div>
+    <div id="sent-result" class="card hidden" style="max-width:700px;margin-top:1rem">
+      <div class="chart-title">Sentiment Scores</div>
+      <div id="sent-gauges"></div>
+      <div id="sent-verdict" class="verdict-box"></div>
+    </div>
+  </section>
+
+</main>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
+
